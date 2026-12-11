@@ -1,0 +1,23 @@
+#cloud-config
+
+version: 2
+ethernets:
+  primary:
+    match:
+      name: "en*"          # avoids hardcoding enp5s0
+%{ if static_ip != null ~}
+    dhcp4: false
+    dhcp6: false
+    addresses:
+      - ${static_ip}
+    routes:
+      - to: default
+        via: ${gateway}
+    nameservers:
+      addresses: [${join(", ", nameservers)}]
+%{ else ~}
+    dhcp4: true
+    dhcp6: false
+    dhcp4-overrides:
+      route-metric: 100
+%{ endif ~}

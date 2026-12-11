@@ -1,0 +1,409 @@
+name: "TF apply - openbaod"
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Select deployment mode'
+        type: choice
+        required: true
+        default: '-- select --'
+        options:
+          - '-- select --'
+          - dns
+
+      vm_name:
+        description: "VM name ( e.g. dev01 / prod01 ) must match tfvars file, e.g. dev01.tfvars / prod01.tfvars"
+        required: true
+
+env:
+  ENV: ${{ inputs.environment }}
+  VM_NAME: ${{ inputs.vm_name }}
+  WORKING_DIR: "terraform/env/${{ inputs.environment }}"
+  TFVARS_FILE: "${{ inputs.vm_name }}.tfvars"
+  STATE_KEY: "state/${{ inputs.environment }}/${{ inputs.vm_name }}/terraform.tfstate"
+  PLAN_KEY: "plan/${{ inputs.environment }}/${{ inputs.vm_name }}"
+
+jobs:
+  # -------------------------------------------------------------------
+  # Job 0:Validate tfvars exists
+  # -------------------------------------------------------------------
+  tfvar-check:
+    if: ${{ inputs.environment != '-- select --' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Validate tfvars exists
+        working-directory: ${{ env.WORKING_DIR }}
+
+        run: |
+          if [ ! -f "$TFVARS_FILE" ]; then
+            echo "::error:: tfvars file not found: $TFVARS_FILE"
+            exit 1
+          fi
+
+  # ----------------------------------------------------------------
+  # Job 0.1: yaml, helm and action linting
+  # ----------------------------------------------------------------
+  yaml-linting:
+    if: ${{ inputs.environment != '-- select --' }}
+    needs: tfvar-check
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+
+  terraform-linting:
+    needs: yaml-linting
+    uses: admin/reusable-linting/.gitea/workflows/terraform_lint.yaml@main
+
+  # ----------------------------------------------------------------
+  # Job 1 Terraform plan and upload
+  # ----------------------------------------------------------------
+  terraform-plan:
+    if: ${{ inputs.environment != '-- select --' }}
+    needs: terraform-linting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      # - name: Setup Terraform
+      #   uses: hashicorp/setup-terraform@v3
+
+      # -------------------------------------------------------------------
+      # Login to openbao - fetch lxd certs and aws secrets
+      # -------------------------------------------------------------------
+      - name: Login to OpenBao - fetch lxd certs - aws secrets
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # fetch aws credentials for terraform ---> S3 backend
+          AWS_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/seaweed")
+          S3_ENDPOINT=$(echo "$AWS_SECRET" | jq -r '.data.data.endpoint')
+          AWS_SECRET_ACCESS_KEY=$(echo "$AWS_SECRET" | jq -r '.data.data.secret_key')
+          AWS_ACCESS_KEY_ID=$(echo "$AWS_SECRET" | jq -r '.data.data.access_key')
+
+          for v in "$S3_ENDPOINT" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY"; do
+            [ -n "$v" ] && [ "$v" != "null" ] || {
+              echo "Missing aws credentials or address"
+              exit 1
+            }
+          done
+
+          echo "::add-mask::$S3_ENDPOINT"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_ACCESS_KEY_ID"
+
+          # Export for subsequent workflow steps
+          {
+            echo "S3_ENDPOINT=$S3_ENDPOINT"
+            echo "AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY"
+            echo "AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID"
+            echo "AWS_DEFAULT_REGION=us-east-1"
+          } >> "$GITHUB_ENV"
+
+          unset AWS_SECRET
+
+          # Fetch LXD certificates and address for Terraform
+          mkdir -p ~/.config/lxc
+
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/lxd" > ~/.config/lxc/raw.json
+
+          LXD_ADDRESS=$(jq -er '.data.data.address' ~/.config/lxc/raw.json)
+
+          jq -er '.data.data.client_cert' ~/.config/lxc/raw.json > ~/.config/lxc/client.crt
+          jq -er '.data.data.client_key'  ~/.config/lxc/raw.json > ~/.config/lxc/client.key
+
+          for f in ~/.config/lxc/client.crt ~/.config/lxc/client.key; do
+            [ -s "$f" ] || { echo "Empty: $f"; exit 1; }
+          done
+
+          [ -n "$LXD_ADDRESS" ] || { echo "LXD address empty"; exit 1; }
+
+          # Export for subsequent workflow steps
+          echo "LXD_ADDRESS=$LXD_ADDRESS" >> "$GITHUB_ENV"
+
+          chmod 600 ~/.config/lxc/client.crt ~/.config/lxc/client.key
+          rm -f ~/.config/lxc/raw.json
+
+          # Fetch Ansible SSH public key
+          PUB=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/ansible")
+          ANSIBLE_SSH_PUBLIC_KEY=$(echo "$PUB" | jq -r '.data.data.ssh_public_key // empty')
+
+          [ -n "$ANSIBLE_SSH_PUBLIC_KEY" ] || { echo "Public key empty"; exit 1; }
+
+          # Export for subsequent workflow steps
+          echo "ANSIBLE_SSH_PUBLIC_KEY=$ANSIBLE_SSH_PUBLIC_KEY" >> "$GITHUB_ENV"
+          unset PUB
+
+      # -------------------------------------------------------------------
+      # Init (S3 backend on SeaweedFS)
+      # Non-secret settings go in a generated backend.hcl file. The access and
+      # secret keys come from openbao vault
+      # -------------------------------------------------------------------
+      - name: Terraform Init
+        working-directory: ${{ env.WORKING_DIR }}
+
+        run: |
+
+          : "${S3_ENDPOINT:?S3_ENDPOINT is missing}"
+          : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is missing}"
+          : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is missing}"
+
+          cat > backend.hcl <<EOF
+          bucket = "tfstate"
+          key    = "$STATE_KEY"
+          region = "us-east-1"
+
+          endpoints = { s3 = "${S3_ENDPOINT}" }
+
+          use_path_style              = true
+          use_lockfile                = true
+          skip_credentials_validation = true
+          skip_requesting_account_id  = true
+          skip_metadata_api_check     = true
+          skip_region_validation      = true
+          skip_s3_checksum            = true
+          EOF
+
+          terraform init -backend-config=backend.hcl
+
+      - name: Terraform Validate
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform validate
+
+      # -------------------------------------------------------------------
+      # Terraform plan
+      # -------------------------------------------------------------------
+      - name: Terraform Plan
+        working-directory: ${{ env.WORKING_DIR }}
+        env:
+          TF_VAR_lxd_address: ${{ env.LXD_ADDRESS }}
+          TF_VAR_ansible_ssh_public_key: ${{ env.ANSIBLE_SSH_PUBLIC_KEY }}
+          TF_VAR_environment: ${{ env.ENV }}
+          TF_VAR_vm_name: ${{ env.VM_NAME }}
+
+        run: |
+          : "${TF_VAR_lxd_address:?LXD address is required}"
+          : "${TF_VAR_ansible_ssh_public_key:?SSH public key is required}"
+          : "${TF_VAR_environment:?Environment is required}"
+          : "${TF_VAR_vm_name:?VM name is required}"
+
+          terraform plan -var-file="$TFVARS_FILE" -out=tfplan -no-color
+          echo "=================== PLAN TO REVIEW ==================="
+          terraform show tfplan
+
+      - name: Upload plan to SeaweedFS
+        working-directory: ${{ env.WORKING_DIR }}
+
+        run: |
+          # bundle the plan with the provider lock file (it is gitignored)
+          tar czf plan.tgz tfplan .terraform.lock.hcl
+          curl --fail --silent --show-error \
+            --aws-sigv4 "aws:amz:us-east-1:s3" \
+            --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
+            -T plan.tgz \
+            "${S3_ENDPOINT}/tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz"
+
+          echo "Plan saved and uploaded to S3 tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz"
+
+  # -------------------------------------------------------------------
+  # Terraform apply
+  # -------------------------------------------------------------------
+  terraform-apply:
+    needs: terraform-plan
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      # - name: Setup Terraform
+      #   uses: hashicorp/setup-terraform@v3
+
+      # -------------------------------------------------------------------
+      # Login to openbao - fetch lxd certs and aws secrets
+      # -------------------------------------------------------------------
+      - name: Login to OpenBao - fetch lxd certs - aws secrets
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # fetch aws credentials for terraform ---> S3 backend
+          AWS_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/seaweed")
+          S3_ENDPOINT=$(echo "$AWS_SECRET" | jq -r '.data.data.endpoint')
+          AWS_SECRET_ACCESS_KEY=$(echo "$AWS_SECRET" | jq -r '.data.data.secret_key')
+          AWS_ACCESS_KEY_ID=$(echo "$AWS_SECRET" | jq -r '.data.data.access_key')
+
+          for v in "$S3_ENDPOINT" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY"; do
+            [ -n "$v" ] && [ "$v" != "null" ] || {
+              echo "Missing aws credentials or address"
+              exit 1
+            }
+          done
+
+          echo "::add-mask::$S3_ENDPOINT"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_ACCESS_KEY_ID"
+
+          # Export for subsequent workflow steps
+          {
+            echo "S3_ENDPOINT=$S3_ENDPOINT"
+            echo "AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY"
+            echo "AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID"
+            echo "AWS_DEFAULT_REGION=us-east-1"
+          } >> "$GITHUB_ENV"
+
+          unset AWS_SECRET
+
+
+          # Fetch LXD certificates and address for Terraform
+          mkdir -p ~/.config/lxc
+
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/lxd" > ~/.config/lxc/raw.json
+
+          LXD_ADDRESS=$(jq -er '.data.data.address' ~/.config/lxc/raw.json)
+
+          jq -er '.data.data.client_cert' ~/.config/lxc/raw.json > ~/.config/lxc/client.crt
+          jq -er '.data.data.client_key'  ~/.config/lxc/raw.json > ~/.config/lxc/client.key
+
+          for f in ~/.config/lxc/client.crt ~/.config/lxc/client.key; do
+            [ -s "$f" ] || { echo "Empty: $f"; exit 1; }
+          done
+
+          [ -n "$LXD_ADDRESS" ] || { echo "LXD address empty"; exit 1; }
+
+          # Export for subsequent workflow steps
+          echo "LXD_ADDRESS=$LXD_ADDRESS" >> "$GITHUB_ENV"
+
+          chmod 600 ~/.config/lxc/client.crt ~/.config/lxc/client.key
+          rm -f ~/.config/lxc/raw.json
+
+          # Fetch Ansible SSH public key
+          PUB=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/ansible")
+          ANSIBLE_SSH_PUBLIC_KEY=$(echo "$PUB" | jq -r '.data.data.ssh_public_key // empty')
+
+          [ -n "$ANSIBLE_SSH_PUBLIC_KEY" ] || { echo "Public key empty"; exit 1; }
+
+          # Export for subsequent workflow steps
+          echo "ANSIBLE_SSH_PUBLIC_KEY=$ANSIBLE_SSH_PUBLIC_KEY" >> "$GITHUB_ENV"
+          unset PUB
+
+      # -------------------------------------------------------------------
+      # Init (S3 backend on SeaweedFS)
+      # Non-secret settings go in a generated backend.hcl file. The access and
+      # secret keys come from the job-level AWS_* environment variables.
+      # -------------------------------------------------------------------
+      - name: Terraform Init
+        working-directory: ${{ env.WORKING_DIR }}
+
+        run: |
+          cat > backend.hcl <<EOF
+          bucket = "tfstate"
+          key    = "$STATE_KEY"
+          region = "us-east-1"
+
+          endpoints = { s3 = "${S3_ENDPOINT}" }
+
+          use_path_style              = true
+          use_lockfile                = true
+          skip_credentials_validation = true
+          skip_requesting_account_id  = true
+          skip_metadata_api_check     = true
+          skip_region_validation      = true
+          skip_s3_checksum            = true
+          EOF
+
+          terraform init -backend-config=backend.hcl
+
+      - name: Terraform Validate
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform validate
+
+      - name: Download and extract plan from SeaweedFS
+        working-directory: ${{ env.WORKING_DIR }}
+
+        run: |
+          # Download archive
+          curl --fail --silent --show-error \
+            --aws-sigv4 "aws:amz:us-east-1:s3" \
+            --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
+            -o plan.tgz \
+            "${S3_ENDPOINT}/tfstate/${PLAN_KEY}/${VM_NAME}.tgz"
+
+          # Extract downloaded archive
+          tar xzf plan.tgz
+
+          echo "Terraform plan downloaded and extracted successfully"
+
+      # -------------------------------------------------------------------
+      # Terraform apply
+      # -------------------------------------------------------------------
+      - name: Terraform-apply
+        working-directory: ${{ env.WORKING_DIR }}
+        env:
+          TF_VAR_lxd_address: ${{ env.LXD_ADDRESS }}
+          TF_VAR_ansible_ssh_public_key: ${{ env.ANSIBLE_SSH_PUBLIC_KEY }}
+          TF_VAR_environment: ${{ env.ENV }}
+          TF_VAR_vm_name: ${{ env.VM_NAME }}
+
+        run: |
+          : "${TF_VAR_lxd_address:?LXD address is required}"
+          : "${TF_VAR_ansible_ssh_public_key:?SSH public key is required}"
+          : "${TF_VAR_environment:?Environment is required}"
+          : "${TF_VAR_vm_name:?VM name is required}"
+
+          terraform apply -auto-approve tfplan
+
+      - name: Delete used plan
+        if: success()
+
+        run: |
+          curl --silent --show-error -X DELETE \
+            --aws-sigv4 "aws:amz:us-east-1:s3" \
+            --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
+            "${S3_ENDPOINT}/tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz" || true

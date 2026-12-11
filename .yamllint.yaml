@@ -1,0 +1,13 @@
+extends: default
+
+ignore: |
+  **/templates/
+  **/dashboards/
+  .git/
+  terraform/modules/lxd-vm/cloud-init/user-data.yaml
+
+rules:
+  line-length: disable
+  document-start: disable
+  truthy:
+    check-keys: false
