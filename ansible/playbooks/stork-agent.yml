@@ -1,0 +1,8 @@
+---
+- name: Prepare Stork agent deployment
+  hosts: dhcp_servers
+  become: true
+  vars_files:
+    - ../vars/stork_agent.yml
+  roles:
+    - role: stork_agent

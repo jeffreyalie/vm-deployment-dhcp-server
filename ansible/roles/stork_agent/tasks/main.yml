@@ -1,0 +1,8 @@
+---
+- name: Keep Stork agent deployment disabled until Stork server is ready
+  ansible.builtin.assert:
+    that:
+      - not (stork_agent.enabled | default(false) | bool)
+    fail_msg: >-
+      Stork agent deployment is intentionally gated. Set enabled=true only
+      after the Stork server is installed and agent configuration is verified.

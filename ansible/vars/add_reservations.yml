@@ -1,4 +1,5 @@
 ---
+# Replace example MAC addresses with actual client MAC addresses.
 kea_dhcp4_reservations:
   - hostname: "printer"
     ip_address: "10.206.213.60"
@@ -10,8 +11,4 @@ kea_dhcp4_reservations:
     mac_address: "AA:BB:CC:DD:EE:02"
     state: present
 
-  # Example removal:
-  # - hostname: "old-device"
-  #   ip_address: "10.206.213.62"
-  #   mac_address: "AA:BB:CC:DD:EE:03"
-  #   state: absent
+# state: absent removes an entry from the rendered reservation list.

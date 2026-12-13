@@ -1,0 +1,40 @@
+---
+kea_domain_name: "jeffrey.com"
+
+kea_services:
+  dhcp4: true
+  dhcp6: true
+  ddns: true
+
+kea_dhcp4:
+  subnet: "10.206.213.0/24"
+  pools:
+    - start: "10.206.213.50"
+      end: "10.206.213.100"
+  routers:
+    - "10.206.213.1"
+  dns_servers:
+    - "10.206.213.250"
+  domain_name: "jeffrey.com"
+  lease_time:
+    min: 600
+    default: 3600
+    max: 7200
+
+# Stateless DHCPv6: no subnet6 pool and no IPv6 address reservations.
+# LXD continues to provide RA/SLAAC and the IPv6 default gateway.
+kea_dhcp6:
+  mode: "stateless"
+  dns_servers:
+    - "fd42:d066:613b:a423:216:3eff:fef0:6fff"
+  domain_search:
+    - "jeffrey.com"
+
+# D2 is local to each Kea host. Host-specific listener values can override this.
+kea_ddns:
+  enabled: true
+  server:
+    address: "127.0.0.1"
+    port: 53001
+  qualifying_suffix: "jeffrey.com"
+  replace_client_name: "when-not-present"

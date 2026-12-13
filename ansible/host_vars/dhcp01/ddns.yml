@@ -1,8 +1,0 @@
----
-kea_ddns_identity: "kea01"
-
-kea_ddns_tsig:
-  key_name: "kea01-ddns-key."
-  algorithm: "HMAC-SHA256"
-  openbao_path: "homelab/data/dns"
-  openbao_field: "tsig_keys"

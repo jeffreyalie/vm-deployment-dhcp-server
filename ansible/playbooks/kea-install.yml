@@ -1,0 +1,6 @@
+---
+- name: Install Kea services
+  hosts: dhcp_servers
+  become: true
+  roles:
+    - role: kea_install

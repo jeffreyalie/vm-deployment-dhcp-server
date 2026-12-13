@@ -1,0 +1,11 @@
+---
+- name: Validate required host-specific interface variable
+  ansible.builtin.assert:
+    that:
+      - kea_interface is defined
+      - kea_interface | length > 0
+    fail_msg: "Set kea_interface in host_vars for this Kea server."
+
+# TODO: Add template tasks only after matching the templates to the installed
+# Kea version and validating each generated file with the corresponding
+# Kea configuration-test command.

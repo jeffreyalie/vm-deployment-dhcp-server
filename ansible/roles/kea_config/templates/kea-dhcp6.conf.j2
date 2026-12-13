@@ -1,26 +1,19 @@
-
+{# Stateless DHCPv6 Information-request service. No address pool is defined.
+   Validate option names and top-level structure against installed Kea version. #}
 {
   "Dhcp6": {
     "interfaces-config": {
-      "interfaces": ["enp5s0"]
+      "interfaces": {{ [kea_interface] | to_json }}
     },
-
     "option-data": [
       {
         "name": "dns-servers",
-        "code": 23,
-        "data": "fd42:d066:613b:a423:216:3eff:fef0:6fff"
+        "data": {{ kea_dhcp6.dns_servers | join(", ") | to_json }}
       },
       {
         "name": "domain-search",
-        "code": 24,
-        "data": "jeffrey.com"
+        "data": {{ kea_dhcp6.domain_search | join(", ") | to_json }}
       }
-    ],
-
-    "lease-database": {
-      "type": "memfile",
-      "persist": true
-    }
+    ]
   }
 }

@@ -1,9 +1,0 @@
----
-kea_server_name: "dhcp01"
-
-kea_server_id: 1
-
-kea_ha:
-  enabled: false
-  role: "primary"
-  peer: ""

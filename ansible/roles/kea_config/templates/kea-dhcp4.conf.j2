@@ -1,53 +1,39 @@
-
+{# Starter template: verify schema and add database, control-socket, logging,
+   DDNS and reservation rendering for the installed Kea version. #}
 {
   "Dhcp4": {
     "interfaces-config": {
-      "interfaces": ["enp5s0"]
+      "interfaces": {{ [kea_interface] | to_json }}
     },
-
-    "valid-lifetime": 3600,
-    "min-valid-lifetime": 600,
-    "max-valid-lifetime": 7200,
-
+    "valid-lifetime": {{ kea_dhcp4.lease_time.default }},
+    "min-valid-lifetime": {{ kea_dhcp4.lease_time.min }},
+    "max-valid-lifetime": {{ kea_dhcp4.lease_time.max }},
     "subnet4": [
       {
         "id": 1,
-        "subnet": "10.206.213.0/24",
-
+        "subnet": {{ kea_dhcp4.subnet | to_json }},
         "pools": [
+          {% for pool in kea_dhcp4.pools %}
           {
-            "pool": "10.206.213.50 - 10.206.213.100"
-          }
+            "pool": {{ (pool.start ~ " - " ~ pool.end) | to_json }}
+          }{% if not loop.last %},{% endif %}
+          {% endfor %}
         ],
-
         "option-data": [
           {
             "name": "routers",
-            "data": "10.206.213.1"
+            "data": {{ kea_dhcp4.routers | join(", ") | to_json }}
           },
           {
             "name": "domain-name-servers",
-            "data": "10.206.213.250"
+            "data": {{ kea_dhcp4.dns_servers | join(", ") | to_json }}
           },
           {
             "name": "domain-name",
-            "data": "jeffrey.com"
+            "data": {{ kea_dhcp4.domain_name | to_json }}
           }
-        ],
-
-        "reservations": []
+        ]
       }
-    ],
-
-    "dhcp-ddns": {
-      "enable-updates": true,
-      "server-ip": "127.0.0.1",
-      "server-port": 53001
-    },
-
-    "lease-database": {
-      "type": "memfile",
-      "persist": true
-    }
+    ]
   }
 }

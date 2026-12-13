@@ -1,10 +1,5 @@
 ---
 kea_interface: "enp5s0"
-
 kea_ipv4_address: "10.206.213.230"
-
 kea_ipv6_address: "fd42:d066:613b:a423:216:3eff:fe20:12b7"
-
-kea_ipv4_subnet: "10.206.213.0/24"
-
 kea_ipv6_prefix: "fd42:d066:613b:a423::/64"

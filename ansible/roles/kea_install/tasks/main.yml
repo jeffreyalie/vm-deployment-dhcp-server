@@ -1,0 +1,8 @@
+---
+# TODO: Confirm Ubuntu release, ISC repository requirements, package names,
+# and systemd unit names before enabling package installation.
+- name: Display Kea installation placeholder
+  ansible.builtin.debug:
+    msg: >-
+      Kea installation role scaffold only. Add version-appropriate package
+      installation after confirming the target Ubuntu/Kea packaging.

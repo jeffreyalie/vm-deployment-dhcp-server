@@ -1,49 +1,18 @@
-
+{# D2 starter only. Complete forward-ddns/reverse-ddns zone structures,
+   TSIG key material and sender/receiver settings from runtime secret variables.
+   Never commit a rendered file containing a TSIG secret. #}
 {
   "DhcpDdns": {
-    "ip-address": "127.0.0.1",
-    "port": 53001,
-
-    "dns-server-timeout": 1000,
+    "ip-address": {{ kea_ddns.server.address | to_json }},
+    "port": {{ kea_ddns.server.port }},
     "ncr-protocol": "UDP",
     "ncr-format": "JSON",
-
-    "tsig-keys": [
-      {
-        "name": "kea01-ddns-key.",
-        "algorithm": "HMAC-SHA256",
-        "secret": "{{ kea_ddns_tsig_secret }}"
-      }
-    ],
-
+    "tsig-keys": [],
     "forward-ddns": {
-      "ddns-domains": [
-        {
-          "name": "jeffrey.com.",
-          "key-name": "kea01-ddns-key.",
-          "dns-servers": [
-            {
-              "ip-address": "10.206.213.250",
-              "port": 53
-            }
-          ]
-        }
-      ]
+      "ddns-domains": []
     },
-
     "reverse-ddns": {
-      "ddns-domains": [
-        {
-          "name": "213.206.10.in-addr.arpa.",
-          "key-name": "kea01-ddns-key.",
-          "dns-servers": [
-            {
-              "ip-address": "10.206.213.250",
-              "port": 53
-            }
-          ]
-        }
-      ]
+      "ddns-domains": []
     }
   }
 }

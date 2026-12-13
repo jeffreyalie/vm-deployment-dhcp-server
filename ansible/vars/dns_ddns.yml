@@ -9,7 +9,6 @@ kea_ddns_dns_servers:
 kea_ddns_zones:
   forward:
     - "jeffrey.com."
-
   reverse_ipv4:
     - "213.206.10.in-addr.arpa."
 

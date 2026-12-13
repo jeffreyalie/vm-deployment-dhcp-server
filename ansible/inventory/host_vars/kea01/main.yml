@@ -1,0 +1,4 @@
+---
+kea_server_name: "kea01"
+# An Ansible-side identifier only; not automatically Kea's DHCPv4 server-id.
+kea_inventory_server_id: 1
