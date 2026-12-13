@@ -1,0 +1,26 @@
+
+{
+  "Dhcp6": {
+    "interfaces-config": {
+      "interfaces": ["enp5s0"]
+    },
+
+    "option-data": [
+      {
+        "name": "dns-servers",
+        "code": 23,
+        "data": "fd42:d066:613b:a423:216:3eff:fef0:6fff"
+      },
+      {
+        "name": "domain-search",
+        "code": 24,
+        "data": "jeffrey.com"
+      }
+    ],
+
+    "lease-database": {
+      "type": "memfile",
+      "persist": true
+    }
+  }
+}

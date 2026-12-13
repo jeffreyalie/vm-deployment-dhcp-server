@@ -1,0 +1,17 @@
+---
+kea_dhcp4_reservations:
+  - hostname: "printer"
+    ip_address: "10.206.213.60"
+    mac_address: "AA:BB:CC:DD:EE:01"
+    state: present
+
+  - hostname: "nas"
+    ip_address: "10.206.213.61"
+    mac_address: "AA:BB:CC:DD:EE:02"
+    state: present
+
+  # Example removal:
+  # - hostname: "old-device"
+  #   ip_address: "10.206.213.62"
+  #   mac_address: "AA:BB:CC:DD:EE:03"
+  #   state: absent
