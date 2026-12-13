@@ -7,7 +7,10 @@ ignore: |
   terraform/modules/lxd-vm/cloud-init/user-data.yaml
 
 rules:
+  comments-indentation: disable
   line-length: disable
   document-start: disable
   truthy:
     check-keys: false
+  braces: {min-spaces-inside: 0, max-spaces-inside: 1}
+  commas: {max-spaces-after: -1}
