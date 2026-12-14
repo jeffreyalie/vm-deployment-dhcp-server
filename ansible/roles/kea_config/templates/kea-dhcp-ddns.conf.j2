@@ -1,18 +1,3 @@
-{# D2 starter only. Complete forward-ddns/reverse-ddns zone structures,
-   TSIG key material and sender/receiver settings from runtime secret variables.
-   Never commit a rendered file containing a TSIG secret. #}
-{
-  "DhcpDdns": {
-    "ip-address": {{ kea_ddns.server.address | to_json }},
-    "port": {{ kea_ddns.server.port }},
-    "ncr-protocol": "UDP",
-    "ncr-format": "JSON",
-    "tsig-keys": [],
-    "forward-ddns": {
-      "ddns-domains": []
-    },
-    "reverse-ddns": {
-      "ddns-domains": []
-    }
-  }
-}
+// Managed by Ansible (role kea_config) - do not edit by hand.
+// Source: ansible/vars/kea_ddns.yml
+{{ {'DhcpDdns': kea_ddns} | to_nice_json(indent=2) }}

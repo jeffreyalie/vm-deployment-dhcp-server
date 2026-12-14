@@ -1,6 +1,9 @@
 ---
-# Prepared for later use. Confirm the actual Stork agent package, configuration
-# options and server connectivity against the Stork version you install.
-stork_agent:
-  enabled: false
-  server_address: "10.206.213.235"
+# Stork agent settings. Changing any of these re-registers the agent.
+# The server token comes from OpenBao (homelab/stork: stork_server_token).
+stork_server_url: http://10.206.213.235:8080
+stork_agent_host: 10.206.213.230   # address stork01 uses to reach this agent
+stork_agent_port: 8080
+# The agent reads /etc/kea/*.conf to find Kea's control sockets.
+stork_agent_groups:
+  - _kea

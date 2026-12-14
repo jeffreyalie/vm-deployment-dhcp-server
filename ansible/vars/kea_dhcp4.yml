@@ -1,0 +1,81 @@
+---
+# Kea DHCPv4. This structure is written as JSON to /etc/kea/kea-dhcp4.conf.
+# Keys are the real Kea parameter names, so the Kea manual applies directly.
+kea_dhcp4:
+  interfaces-config:
+    interfaces:
+      - "{{ kea_interface }}"
+
+  # Direct API (the Control Agent is deprecated in Kea 3.0); Stork 2.4+ uses this.
+  control-sockets:
+    - socket-type: http
+      socket-address: 127.0.0.1
+      socket-port: 8004
+
+  lease-database:
+    type: memfile
+    persist: true
+    lfc-interval: 3600
+
+  authoritative: true
+  valid-lifetime: 43200
+  renew-timer: 21600
+  rebind-timer: 37800
+
+  # DDNS: send name updates to the local kea-dhcp-ddns (D2) daemon.
+  # Global default is OFF; each subnet below opts in with ddns-send-updates: true.
+  dhcp-ddns:
+    enable-updates: true
+    server-ip: 127.0.0.1
+    server-port: 53001
+    sender-ip: 127.0.0.1
+    sender-port: 0
+    ncr-protocol: UDP
+    ncr-format: JSON
+  ddns-send-updates: false
+  ddns-conflict-resolution-mode: check-with-dhcid
+  ddns-replace-client-name: never
+  ddns-update-on-renew: false
+  hostname-char-set: "[^A-Za-z0-9.-]"
+  hostname-char-replacement: "-"
+
+  loggers:
+    - name: kea-dhcp4
+      severity: INFO
+      debuglevel: 0
+      output-options:
+        - output: /var/log/kea/kea-dhcp4.log
+          maxsize: 10485760
+          maxver: 4
+
+  # Add hook libraries here later (e.g. high availability with kea02):
+  #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so
+  #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so
+  #     parameters: { ... }
+  hooks-libraries: []
+
+  subnet4:
+    - id: 1
+      subnet: 10.206.213.0/24
+      pools:
+        - pool: 10.206.213.50 - 10.206.213.100
+      option-data:
+        - name: routers
+          data: 10.206.213.1
+        # dns01 first; the public resolvers are a fallback like on your VMs.
+        - name: domain-name-servers
+          data: 10.206.213.250, 8.8.8.8, 1.1.1.1
+        - name: domain-name
+          data: jeffrey.com
+        - name: domain-search
+          data: jeffrey.com
+      # DDNS is switched on for this scope only. Leave these two lines out of
+      # a subnet to keep its clients out of DNS.
+      ddns-send-updates: true
+      ddns-qualifying-suffix: jeffrey.com.
+      # Fixed addresses for DHCP clients (keep static servers OUT of the pool
+      # and out of this list; those belong in DNS hosts.yml):
+      #   - hw-address: "aa:bb:cc:dd:ee:ff"
+      #     ip-address: 10.206.213.60
+      #     hostname: printer
+      reservations: []

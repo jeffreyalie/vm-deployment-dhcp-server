@@ -1,8 +1,48 @@
 ---
-- name: Keep Stork agent deployment disabled until Stork server is ready
+- name: Check server token is present
   ansible.builtin.assert:
-    that:
-      - not (stork_agent.enabled | default(false) | bool)
-    fail_msg: >-
-      Stork agent deployment is intentionally gated. Set enabled=true only
-      after the Stork server is installed and agent configuration is verified.
+    that: stork_server_token | length > 0
+    fail_msg: "STORK_SERVER_TOKEN is empty - create it in OpenBao (homelab/stork) after stork01 is up."
+  no_log: true
+
+- name: Prerequisites
+  ansible.builtin.apt:
+    name: [curl, gnupg, apt-transport-https]
+    state: present
+    update_cache: true
+
+- name: Add ISC Stork Cloudsmith repo
+  ansible.builtin.shell: set -o pipefail && curl -1sLf 'https://dl.cloudsmith.io/public/isc/stork/setup.deb.sh' | bash
+  args:
+    executable: /bin/bash
+    creates: /etc/apt/sources.list.d/isc-stork.list   # verify this filename after the first run
+
+- name: Install Stork agent
+  ansible.builtin.apt:
+    name: isc-stork-agent
+    state: present
+    update_cache: true
+
+- name: Let the agent read the monitored daemon's config
+  ansible.builtin.user:
+    name: stork-agent
+    groups: "{{ stork_agent_groups }}"
+    append: true
+  when: stork_agent_groups | length > 0
+  notify: Restart stork agent
+
+- name: Agent env file
+  ansible.builtin.template:
+    src: agent.env.j2
+    dest: /etc/stork/agent.env
+    owner: root
+    group: stork-agent
+    mode: "0640"
+  no_log: true
+  notify: Re-register stork agent
+
+- name: Enable and start agent
+  ansible.builtin.service:
+    name: isc-stork-agent
+    state: started
+    enabled: true

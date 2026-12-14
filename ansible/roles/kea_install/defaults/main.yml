@@ -1,6 +1,7 @@
 ---
-kea_package_names: []
-kea_service_names:
-  dhcp4: ""
-  dhcp6: ""
-  ddns: ""
+# kea-common is pulled in as a dependency. The deprecated Control Agent
+# (kea-ctrl-agent) is not installed: Stork 2.4+ talks to the daemons directly.
+kea_packages:
+  - kea-dhcp4-server
+  - kea-dhcp6-server
+  - kea-dhcp-ddns-server

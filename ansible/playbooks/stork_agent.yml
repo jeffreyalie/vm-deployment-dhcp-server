@@ -1,0 +1,8 @@
+---
+- name: Install and register Stork agent
+  hosts: kea01
+  become: true
+  vars_files:
+    - ../vars/stork_agent.yml
+  roles:
+    - stork_agent

@@ -1,0 +1,6 @@
+---
+- name: Install Kea DHCP packages
+  hosts: kea01
+  become: true
+  roles:
+    - kea_install

@@ -1,5 +1,0 @@
----
-kea_ha:
-  enabled: false
-  role: "primary"
-  peer: ""

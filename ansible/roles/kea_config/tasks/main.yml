@@ -1,11 +1,91 @@
 ---
-- name: Validate required host-specific interface variable
+- name: Check required variables are defined
+  ansible.builtin.assert:
+    that: vars[item] is defined
+    fail_msg: "{{ item }} is not defined - set it in inventory/group_vars/dhcp_servers.yml, inventory/host_vars/<host>/ or ansible/vars/kea_*.yml."
+    quiet: true
+  loop:
+    - kea_interface
+    - kea_dhcp6_enabled
+    - kea_dhcp4
+    - kea_dhcp6
+    - kea_ddns
+
+- name: Check the Kea configuration is complete
   ansible.builtin.assert:
     that:
-      - kea_interface is defined
-      - kea_interface | length > 0
-    fail_msg: "Set kea_interface in host_vars for this Kea server."
+      - kea_dhcp4 | length > 0
+      - kea_dhcp6 | length > 0
+      - kea_ddns | length > 0
+      - kea_ddns['tsig-keys'] | map(attribute='secret') | select('equalto', '') | list | length == 0
+    fail_msg: "Missing Kea variables or an empty TSIG secret - check ansible/vars/kea_*.yml and the OpenBao secret homelab/dns."
+  no_log: true
 
-# TODO: Add template tasks only after matching the templates to the installed
-# Kea version and validating each generated file with the corresponding
-# Kea configuration-test command.
+# kea-dhcp-ddns first, so it is up before kea-dhcp4 starts sending to it.
+- name: Write kea-dhcp-ddns.conf
+  ansible.builtin.template:
+    src: kea-dhcp-ddns.conf.j2
+    dest: /etc/kea/kea-dhcp-ddns.conf
+    owner: root
+    group: _kea
+    mode: "0640"   # contains the TSIG secret
+    validate: /usr/sbin/kea-dhcp-ddns -t %s
+  diff: false
+  notify: Restart kea-dhcp-ddns
+
+- name: Write kea-dhcp4.conf
+  ansible.builtin.template:
+    src: kea-dhcp4.conf.j2
+    dest: /etc/kea/kea-dhcp4.conf
+    owner: root
+    group: _kea
+    mode: "0640"
+    validate: /usr/sbin/kea-dhcp4 -t %s
+  notify: Restart kea-dhcp4
+
+- name: Write kea-dhcp6.conf
+  ansible.builtin.template:
+    src: kea-dhcp6.conf.j2
+    dest: /etc/kea/kea-dhcp6.conf
+    owner: root
+    group: _kea
+    mode: "0640"
+    validate: /usr/sbin/kea-dhcp6 -t %s
+  notify: Restart kea-dhcp6
+
+- name: Apply config now
+  ansible.builtin.meta: flush_handlers
+
+- name: Make sure the Kea services are running
+  ansible.builtin.service:
+    name: "{{ item.name }}"
+    state: "{{ item.state }}"
+    enabled: "{{ item.state == 'started' }}"
+  loop:
+    - { name: kea-dhcp-ddns-server, state: started }
+    - { name: kea-dhcp4-server, state: started }
+    - { name: kea-dhcp6-server, state: "{{ 'started' if kea_dhcp6_enabled | bool else 'stopped' }}" }
+  loop_control:
+    label: "{{ item.name }}"
+
+# Smoke test of the direct control API (the channel Stork uses later).
+- name: Check kea-dhcp4 answers on its control socket
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ kea_dhcp4['control-sockets'][0]['socket-port'] }}/"
+    method: POST
+    body_format: json
+    body:
+      command: version-get
+  register: kea_api_check
+  until: kea_api_check.status == 200
+  retries: 10
+  delay: 2
+  changed_when: false
+
+- name: Check kea-dhcp-ddns is listening for DDNS requests
+  ansible.builtin.command: ss -H -lun 'sport = :{{ kea_ddns.port }}'
+  register: kea_d2_check
+  until: kea_d2_check.stdout | length > 0
+  retries: 5
+  delay: 2
+  changed_when: false

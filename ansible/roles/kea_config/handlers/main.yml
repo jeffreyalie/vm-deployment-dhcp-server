@@ -1,2 +1,17 @@
 ---
-# TODO: Add version-appropriate service handlers after confirming unit names.
+# Handlers run in this order: ddns first, then the DHCP servers.
+- name: Restart kea-dhcp-ddns
+  ansible.builtin.service:
+    name: kea-dhcp-ddns-server
+    state: restarted
+
+- name: Restart kea-dhcp4
+  ansible.builtin.service:
+    name: kea-dhcp4-server
+    state: restarted
+
+- name: Restart kea-dhcp6
+  ansible.builtin.service:
+    name: kea-dhcp6-server
+    state: restarted
+  when: kea_dhcp6_enabled | bool

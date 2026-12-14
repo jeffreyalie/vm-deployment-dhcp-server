@@ -1,9 +1,0 @@
----
-- name: Configure Kea DHCPv4, stateless DHCPv6 and D2
-  hosts: dhcp_servers
-  become: true
-  vars_files:
-    - ../vars/add_reservations.yml
-    - ../vars/dns_ddns.yml
-  roles:
-    - role: kea_config

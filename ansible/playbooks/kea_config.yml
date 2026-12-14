@@ -1,0 +1,10 @@
+---
+- name: Configure Kea DHCPv4, DHCPv6 and DHCP-DDNS
+  hosts: kea01
+  become: true
+  vars_files:
+    - ../vars/kea_dhcp4.yml
+    - ../vars/kea_dhcp6.yml
+    - ../vars/kea_ddns.yml
+  roles:
+    - kea_config

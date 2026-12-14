@@ -1,0 +1,32 @@
+---
+- name: Restart stork agent
+  ansible.builtin.service:
+    name: isc-stork-agent
+    state: restarted
+
+# The three tasks below run in order whenever agent.env changes
+- name: Stop agent before registering
+  ansible.builtin.service:
+    name: isc-stork-agent
+    state: stopped
+  listen: Re-register stork agent
+
+- name: Register agent with Stork server
+  ansible.builtin.command: >-
+    stork-agent register --non-interactive
+    --server-url {{ stork_server_url }}
+    --agent-host {{ stork_agent_host }}
+    --agent-port {{ stork_agent_port }}
+  become: true
+  changed_when: true
+  become_user: stork-agent
+  environment:
+    STORK_AGENT_SERVER_TOKEN: "{{ stork_server_token }}"
+  no_log: true
+  listen: Re-register stork agent
+
+- name: Start agent after registering
+  ansible.builtin.service:
+    name: isc-stork-agent
+    state: started
+  listen: Re-register stork agent
