@@ -1,0 +1,108 @@
+name: "Configure Kea - openbao"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # ----------------------------------------------------------------
+  # Job 0.1: yaml, helm and action linting
+  # ----------------------------------------------------------------
+  yaml-linting:
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+
+  ansible-linting:
+    needs: yaml-linting
+    uses: admin/reusable-linting/.gitea/workflows/ansible_lint.yaml@main
+    with:
+      WORKING_DIR: "ansible"
+      ANSIBLE_FILE: "playbooks/kea_config.yml"
+
+  # -------------------------------------------------------------------
+  # Job 1: deploy ansible roles
+  # -------------------------------------------------------------------
+  deploy-ansible-roles:
+    needs: ansible-linting
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      # - name: Setup Terraform
+      #   uses: hashicorp/setup-terraform@v3
+
+      # - name: Install Dependencies
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y ansible netcat-openbsd git
+
+      # -------------------------------------------------------------------
+      # Login to openbao - fetch the ansible private key and the DDNS TSIG secret
+      # -------------------------------------------------------------------
+      - name: Login to OpenBao - fetch ansible SSH key and the DHCP TSIG secret
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # Fetch Ansible SSH private key
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/ansible" \
+            | jq -er '.data.data.ssh_private_key' > ~/.ssh/id_ed25519
+
+          chmod 600 ~/.ssh/id_ed25519
+
+          [ -s ~/.ssh/id_ed25519 ] || {
+            echo "ERROR: empty ssh_private_key"
+            exit 1
+          }
+
+          echo "Ansible SSH private key fetched successfully"
+
+          # fetch the TSIG secret Kea D2 uses to sign DDNS updates (same value as in BIND)
+          DNS_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/dns")
+          DHCP01_TSIG_SECRET=$(echo "$DNS_SECRET" | jq -r '.data.data.dhcp01_tsig_secret')
+
+          for name in DHCP01_TSIG_SECRET; do
+            v="${!name}"
+            [ -n "$v" ] && [ "$v" != "null" ] || {
+              echo "Missing TSIG secret: $name"
+              exit 1
+            }
+          done
+
+          echo "::add-mask::$DHCP01_TSIG_SECRET"
+
+          # Export for workflow steps
+          {
+            echo "DHCP01_TSIG_SECRET=$DHCP01_TSIG_SECRET"
+          } >> "$GITHUB_ENV"
+
+      # -------------------------------------------------------------------
+      # Ansible Deploy
+      # -------------------------------------------------------------------
+      - name: Ansible Deploy
+        working-directory: ansible
+        run: ansible-playbook playbooks/kea_config.yml
