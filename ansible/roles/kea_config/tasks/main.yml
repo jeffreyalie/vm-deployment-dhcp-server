@@ -53,7 +53,7 @@
     owner: root
     group: _kea
     mode: "0640"
-    validate: /usr/sbin/kea-dhcp6 -t %s
+    validate: "/usr/sbin/kea-dhcp6 -t %s"
   notify: Restart kea-dhcp6
 
 - name: Apply config now
