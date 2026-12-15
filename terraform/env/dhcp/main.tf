@@ -3,6 +3,7 @@ module "vm" {
   # source = "git::http://gitea.local/admin/reusable-modules.git//modules/lxd-vm?ref=main"
 
   vm_name                = var.vm_name
+  domain                 = var.domain
   os_type                = var.os_type
   environment            = var.environment
   ansible_ssh_public_key = var.ansible_ssh_public_key

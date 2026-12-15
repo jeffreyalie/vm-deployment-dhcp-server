@@ -4,7 +4,7 @@
 # Hostname
 # ---------------------------------------------------------------
 hostname: ${vm_hostname}
-fqdn: ${vm_hostname}.local
+fqdn: ${vm_hostname}.${domain}
 manage_etc_hosts: true
 
 # ---------------------------------------------------------------

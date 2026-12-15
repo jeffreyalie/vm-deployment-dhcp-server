@@ -20,6 +20,12 @@ variable "vm_name" {
   type        = string
 }
 
+variable "domain" {
+  description = "domain name"
+  type        = string
+  default = "local"
+}
+
 variable "os_type" {
   type    = string
   description = "Combined in locals to form vm name"

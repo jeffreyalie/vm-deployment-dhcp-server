@@ -21,13 +21,15 @@ locals {
 
   user_data = templatefile("${path.module}/cloud-init/user-data.yaml", {
     ansible_ssh_public_key = var.ansible_ssh_public_key
-    vm_hostname            = local.instance_name
+    vm_hostname            = var.vm_name
+    domain                 = var.domain
   })
 
   network_config = templatefile("${path.module}/cloud-init/network-config.yaml.tftpl", {
     static_ip   = var.static_ip
     gateway     = var.gateway
     nameservers = var.nameservers
+    domain      = var.domain
   })
 }
 
