@@ -1,4 +1,8 @@
+
 ---
+# ---------------------------------------------------------------
+# Install Kea packages
+# ---------------------------------------------------------------
 - name: Install Kea packages
   ansible.builtin.apt:
     name: "{{ kea_packages }}"
@@ -6,6 +10,20 @@
     update_cache: true
     cache_valid_time: 3600
 
+# ---------------------------------------------------------------
+# Secure Kea configuration directory
+# ---------------------------------------------------------------
+- name: Set Kea configuration directory permissions
+  ansible.builtin.file:
+    path: /etc/kea
+    state: directory
+    owner: root
+    group: _kea
+    mode: "0750"
+
+# ---------------------------------------------------------------
+# Enable Kea services at boot
+# ---------------------------------------------------------------
 - name: Enable Kea services at boot
   ansible.builtin.service:
     name: "{{ item }}"
