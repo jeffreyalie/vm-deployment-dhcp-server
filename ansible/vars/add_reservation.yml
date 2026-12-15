@@ -1,0 +1,30 @@
+---
+# DHCP reservations: a client that always gets the same address.
+# This is the ONLY file you edit day to day. DDNS needs no entries: Kea registers
+# every client's name in DNS by itself. Everything else lives in
+# inventory/group_vars/dhcp_servers/ and inventory/host_vars/kea01/.
+#
+# - hw-address is the client's MAC. Use client-id or duid instead for clients
+#   that identify themselves that way.
+# - Choose addresses OUTSIDE the pool (.50 - .100) and away from the static
+#   servers (.230, .235, .250): .101 - .199 is free.
+# - hostname is registered in DNS (A and PTR) when the device gets its lease,
+#   and replaces any name the client sends. Do not use a name from the DNS
+#   repo's hosts.yml: those are protected, so the device gets its address but
+#   the DNS update is refused.
+# - Servers where you set the IP by hand are not reservations; they belong in
+#   the DNS repo (hosts.yml).
+#
+# To add one: remove "kea_reservations: []", uncomment and edit the entries
+# below, push, run the Configure Kea workflow.
+kea_reservations: []
+# kea_reservations:
+#   - hw-address: "aa:bb:cc:dd:ee:01"
+#     ip-address: 10.206.213.101
+#     hostname: printer
+#   - hw-address: "aa:bb:cc:dd:ee:02"
+#     ip-address: 10.206.213.102
+#     hostname: tv
+#     option-data:          # optional options for this device only
+#       - name: domain-name-servers
+#         data: 10.206.213.250

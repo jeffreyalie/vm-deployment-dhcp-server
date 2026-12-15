@@ -1,7 +1,0 @@
----
-# Settings shared by every Kea DHCP server (group dhcp_servers).
-# kea01-only values are in host_vars/kea01/. The Kea configuration itself
-# (subnets, pools, DDNS, ...) is in ../../vars/kea_*.yml, loaded by the playbook.
-
-# Run DHCPv6 (it does nothing until kea_dhcp6.subnet6 has a subnet).
-kea_dhcp6_enabled: true

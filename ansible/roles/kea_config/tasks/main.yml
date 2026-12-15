@@ -1,8 +1,8 @@
 ---
 - name: Check required variables are defined
   ansible.builtin.assert:
-    that: vars[item] is defined
-    fail_msg: "{{ item }} is not defined - set it in inventory/group_vars/dhcp_servers.yml, inventory/host_vars/<host>/ or ansible/vars/kea_*.yml."
+    that: query('ansible.builtin.varnames', '^' ~ item ~ '$') | length > 0
+    fail_msg: "{{ item }} is not defined - set it in inventory/group_vars/dhcp_servers/, inventory/host_vars/<host>/ or vars/add_reservation.yml."
     quiet: true
   loop:
     - kea_interface
@@ -10,6 +10,9 @@
     - kea_dhcp4
     - kea_dhcp6
     - kea_ddns
+    - kea_reservations
+    - kea_ddns_key_name
+    - kea_ddns_tsig_secret
 
 - name: Check the Kea configuration is complete
   ansible.builtin.assert:
@@ -62,9 +65,12 @@
     state: "{{ item.state }}"
     enabled: "{{ item.state == 'started' }}"
   loop:
-    - { name: kea-dhcp-ddns-server, state: started }
-    - { name: kea-dhcp4-server, state: started }
-    - { name: kea-dhcp6-server, state: "{{ 'started' if kea_dhcp6_enabled | bool else 'stopped' }}" }
+    - name: kea-dhcp-ddns-server
+      state: started
+    - name: kea-dhcp4-server
+      state: started
+    - name: kea-dhcp6-server
+      state: "{{ 'started' if kea_dhcp6_enabled | bool else 'stopped' }}"
   loop_control:
     label: "{{ item.name }}"
 

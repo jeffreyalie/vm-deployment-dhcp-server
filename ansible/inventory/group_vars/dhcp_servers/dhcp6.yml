@@ -1,6 +1,6 @@
 ---
 # Kea DHCPv6. Written as JSON to /etc/kea/kea-dhcp6.conf.
-# DHCPv6 runs with NO subnet until you add your IPv6 prefix to subnet6 below.
+# Idle: there is no subnet, so it serves nothing. IPv4 only for now.
 kea_dhcp6:
   interfaces-config:
     interfaces:
@@ -41,7 +41,4 @@ kea_dhcp6:
   #     subnet: "fd00:206:213::/64"
   #     pools:
   #       - pool: "fd00:206:213::1000 - fd00:206:213::1fff"
-  #     option-data:
-  #       - name: dns-servers
-  #         data: "fd00:206:213::250"
   subnet6: []

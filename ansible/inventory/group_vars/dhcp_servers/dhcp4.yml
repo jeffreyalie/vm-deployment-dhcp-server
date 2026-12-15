@@ -1,6 +1,7 @@
 ---
 # Kea DHCPv4. This structure is written as JSON to /etc/kea/kea-dhcp4.conf.
 # Keys are the real Kea parameter names, so the Kea manual applies directly.
+# DDNS needs no per-client setup: Kea registers every client name by itself.
 kea_dhcp4:
   interfaces-config:
     interfaces:
@@ -51,7 +52,6 @@ kea_dhcp4:
   # Add hook libraries here later (e.g. high availability with kea02):
   #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so
   #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so
-  #     parameters: { ... }
   hooks-libraries: []
 
   subnet4:
@@ -66,16 +66,12 @@ kea_dhcp4:
         - name: domain-name-servers
           data: 10.206.213.250, 8.8.8.8, 1.1.1.1
         - name: domain-name
-          data: jeffrey.com
+          data: "{{ kea_domain }}"
         - name: domain-search
-          data: jeffrey.com
+          data: "{{ kea_domain }}"
       # DDNS is switched on for this scope only. Leave these two lines out of
       # a subnet to keep its clients out of DNS.
       ddns-send-updates: true
-      ddns-qualifying-suffix: jeffrey.com.
-      # Fixed addresses for DHCP clients (keep static servers OUT of the pool
-      # and out of this list; those belong in DNS hosts.yml):
-      #   - hw-address: "aa:bb:cc:dd:ee:ff"
-      #     ip-address: 10.206.213.60
-      #     hostname: printer
-      reservations: []
+      ddns-qualifying-suffix: "{{ kea_domain }}."
+      # Fixed addresses: edit vars/add_reservation.yml (the only file you edit).
+      reservations: "{{ kea_reservations }}"

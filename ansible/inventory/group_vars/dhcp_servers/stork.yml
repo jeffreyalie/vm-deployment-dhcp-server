@@ -1,0 +1,10 @@
+---
+# Stork agent settings common to every Kea server (last step).
+# Changing any of these re-registers the agent.
+# The token comes from OpenBao (homelab/stork: stork_server_token).
+# Each server's own address is stork_agent_host in host_vars/<host>/stork.yml.
+stork_server_url: http://10.206.213.235:8080
+stork_agent_port: 8080
+# The agent reads /etc/kea/*.conf to find Kea's control sockets.
+stork_agent_groups:
+  - _kea

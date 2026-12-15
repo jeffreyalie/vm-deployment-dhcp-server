@@ -1,13 +1,7 @@
 ---
 # Kea DHCP-DDNS (D2). Written as JSON to /etc/kea/kea-dhcp-ddns.conf.
 # D2 receives name changes from kea-dhcp4 and sends signed (TSIG) updates to BIND.
-
-kea_dns_server_ip: 10.206.213.250
-
-# The key name and secret must match the key BIND has for this server
-# (dns repo: vars/dhcp_server.yml, tsig_key_name / tsig_secret).
-kea_ddns_key_name: dhcp01-ddns
-
+# The key name and secret are per server: host_vars/<host>/ddns.yml.
 kea_ddns:
   ip-address: 127.0.0.1
   port: 53001
@@ -17,19 +11,16 @@ kea_ddns:
 
   # No control socket on purpose: Ubuntu's AppArmor profile for kea-dhcp-ddns
   # allows no TCP (so no HTTP socket) and a Unix socket needs /run/kea to exist
-  # with mode 0750 before the config check. Stork does not need it; add a
-  #   control-sockets: [{socket-type: unix, socket-name: /run/kea/kea-ddns-ctrl-socket}]
-  # later if you want Stork to show D2 statistics.
+  # with mode 0750 before the config check. Stork does not need it.
 
   tsig-keys:
     - name: "{{ kea_ddns_key_name }}"
       algorithm: HMAC-SHA256
-      # Exported from OpenBao (homelab/dns: dhcp01_tsig_secret) by the workflow.
-      secret: "{{ lookup('env', 'DHCP01_TSIG_SECRET') }}"
+      secret: "{{ kea_ddns_tsig_secret }}"
 
   forward-ddns:
     ddns-domains:
-      - name: jeffrey.com.
+      - name: "{{ kea_domain }}."
         key-name: "{{ kea_ddns_key_name }}"
         dns-servers:
           - ip-address: "{{ kea_dns_server_ip }}"
@@ -37,7 +28,7 @@ kea_ddns:
 
   reverse-ddns:
     ddns-domains:
-      - name: 213.206.10.in-addr.arpa.
+      - name: "{{ kea_reverse_zone }}."
         key-name: "{{ kea_ddns_key_name }}"
         dns-servers:
           - ip-address: "{{ kea_dns_server_ip }}"

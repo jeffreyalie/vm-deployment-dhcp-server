@@ -1,0 +1,13 @@
+---
+# Settings shared by every Kea DHCP server (group dhcp_servers).
+# One file per concern in this folder; Ansible loads them all.
+# Host-specific values (address, interface, DDNS key) are in host_vars/<host>/.
+# The only file edited day to day is vars/add_reservation.yml.
+
+kea_domain: jeffrey.com
+kea_reverse_zone: 213.206.10.in-addr.arpa
+# BIND server that Kea registers client names with
+kea_dns_server_ip: 10.206.213.250
+
+# Run DHCPv6 (installed but idle: dhcp6.yml has no subnet).
+kea_dhcp6_enabled: true

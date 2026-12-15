@@ -1,0 +1,3 @@
+---
+# Address stork01 uses to reach this server's Stork agent.
+stork_agent_host: 10.206.213.230
