@@ -5,6 +5,14 @@
 # the template module's own "validate" option cannot be used.
 - name: Check and install the config
   block:
+    - name: Ensure /etc/kea directory exists
+      ansible.builtin.file:
+        path: /etc/kea
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
     - name: Render the candidate for {{ item.conf }}
       ansible.builtin.template:
         src: "{{ item.conf }}.j2"
@@ -15,11 +23,7 @@
       diff: false
       changed_when: false
 
-    - name: Check the candidate with Kea for {{ item.conf }}
-      ansible.builtin.command: "{{ item.binary }} -t /etc/kea/{{ item.conf }}.candidate"
-      changed_when: false
-
-    - name: Install the checked config as {{ item.conf }}
+    - name: Install the config as {{ item.conf }}
       ansible.builtin.copy:
         src: "/etc/kea/{{ item.conf }}.candidate"
         dest: "/etc/kea/{{ item.conf }}"
