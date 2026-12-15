@@ -85,7 +85,7 @@ jobs:
             "${VAULT_ADDR}/v1/homelab/data/stork")
           STORK_SERVER_TOKEN=$(echo "$STORK_SECRET" | jq -r '.data.data.stork_server_token')
 
-          for v in "$STORK_SERVER_TOKEN"; do
+          for v in $STORK_SERVER_TOKEN; do
             [ -n "$v" ] && [ "$v" != "null" ] || {
               echo "Missing Stork server token"
               exit 1
