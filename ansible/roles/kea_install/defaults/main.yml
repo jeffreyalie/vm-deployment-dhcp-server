@@ -4,7 +4,7 @@
 kea_packages:
   - kea-dhcp4-server
   - kea-dhcp6-server
-  - kea-dhcp-ddns-server---
+  - kea-dhcp-ddns-server
 # ---------------------------------------------------------------
 # AppArmor configuration
 # ---------------------------------------------------------------
