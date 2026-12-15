@@ -49,13 +49,9 @@ per server (address, interface, DDNS key) means `host_vars/<host>/`. A second se
 (kea02, high availability) gets its own `host_vars/kea02/` and inherits everything else.
 
 The Kea settings in `group_vars` use the real Kea parameter names as YAML, and the role writes
-them as JSON. So the Kea manual applies directly. A config is never written blindly: the role
-renders it to `/etc/kea/<name>.conf.candidate`, checks it with Kea itself (`kea-dhcp4 -t`,
-and the D2 and DHCPv6 equivalents), and only then replaces the live file, which restarts that
-daemon. If the check fails, the run stops with Kea's own error message and the live config is
-left untouched. The candidate sits in `/etc/kea` because Ubuntu's AppArmor profiles let the
-daemons read only that folder, so Ansible's temporary directory cannot be used. The candidate
-is removed afterwards.
+them as JSON. So the Kea manual applies directly. Before a live file is replaced, the role
+checks the new one with `kea-dhcp4 -t` (and the D2 and DHCPv6 equivalents). A bad config never
+reaches the server.
 
 Precedence (highest first): `vars_files` in the playbook, `host_vars`, `group_vars`. Define a
 variable in one place only; a copy at a lower level is silently ignored.
@@ -426,5 +422,5 @@ a client getting a lease and its A, PTR and DHCID records appearing in BIND, a c
 claiming a static name (lease granted, DNS update refused), hostname cleanup, renewal,
 reservations (fixed address, reserved hostname registered, clash with a static name
 refused), moving the variables between files (the written configs are byte-identical), and
-re-running the role (nothing changes). Not tested: systemd and the AppArmor profiles on a live system (the candidate-file check
-exists because of them), and the playbooks against your own VM. Watch the first run.
+re-running the role (nothing changes). Not tested: systemd, the AppArmor profiles on a live
+system, and the playbooks against your own VM. Watch the first run.
