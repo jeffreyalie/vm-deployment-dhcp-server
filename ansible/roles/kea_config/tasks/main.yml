@@ -21,40 +21,25 @@
       - kea_dhcp6 | length > 0
       - kea_ddns | length > 0
       - kea_ddns['tsig-keys'] | map(attribute='secret') | select('equalto', '') | list | length == 0
-    fail_msg: "Missing Kea variables or an empty TSIG secret - check ansible/vars/kea_*.yml and the OpenBao secret homelab/dns."
+    fail_msg: "Missing Kea variables or an empty TSIG secret - check inventory/group_vars/dhcp_servers/, inventory/host_vars/<host>/ and the OpenBao secret homelab/dns."
   no_log: true
 
 # kea-dhcp-ddns first, so it is up before kea-dhcp4 starts sending to it.
-- name: Write kea-dhcp-ddns.conf
-  ansible.builtin.template:
-    src: kea-dhcp-ddns.conf.j2
-    dest: /etc/kea/kea-dhcp-ddns.conf
-    owner: root
-    group: _kea
-    mode: "0640"   # contains the TSIG secret
-    validate: /usr/sbin/kea-dhcp-ddns -t %s
-  diff: false
-  notify: Restart kea-dhcp-ddns
-
-- name: Write kea-dhcp4.conf
-  ansible.builtin.template:
-    src: kea-dhcp4.conf.j2
-    dest: /etc/kea/kea-dhcp4.conf
-    owner: root
-    group: _kea
-    mode: "0640"
-    validate: /usr/sbin/kea-dhcp4 -t %s
-  notify: Restart kea-dhcp4
-
-- name: Write kea-dhcp6.conf
-  ansible.builtin.template:
-    src: kea-dhcp6.conf.j2
-    dest: /etc/kea/kea-dhcp6.conf
-    owner: root
-    group: _kea
-    mode: "0640"
-    validate: /usr/sbin/kea-dhcp6 -t %s
-  notify: Restart kea-dhcp6
+# Each file is checked with Kea itself before it replaces the live one.
+- name: Write the Kea daemon configs
+  ansible.builtin.include_tasks: write_config.yml
+  loop:
+    - conf: kea-dhcp-ddns.conf
+      binary: /usr/sbin/kea-dhcp-ddns
+      handler: Restart kea-dhcp-ddns
+    - conf: kea-dhcp4.conf
+      binary: /usr/sbin/kea-dhcp4
+      handler: Restart kea-dhcp4
+    - conf: kea-dhcp6.conf
+      binary: /usr/sbin/kea-dhcp6
+      handler: Restart kea-dhcp6
+  loop_control:
+    label: "{{ item.conf }}"
 
 - name: Apply config now
   ansible.builtin.meta: flush_handlers
