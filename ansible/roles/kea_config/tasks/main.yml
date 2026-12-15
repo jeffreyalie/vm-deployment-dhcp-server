@@ -21,7 +21,10 @@
       - kea_dhcp6 | length > 0
       - kea_ddns | length > 0
       - kea_ddns['tsig-keys'] | map(attribute='secret') | select('equalto', '') | list | length == 0
-    fail_msg: "Missing Kea variables or an empty TSIG secret - check inventory/group_vars/dhcp_servers/, inventory/host_vars/<host>/ and the OpenBao secret homelab/dns."
+    fail_msg: >-
+      Missing Kea variables or an empty TSIG secret - check
+      inventory/group_vars/dhcp_servers/, inventory/host_vars/<host>/ and the
+      OpenBao secret homelab/dns.
   no_log: true
 
 # kea-dhcp-ddns first, so it is up before kea-dhcp4 starts sending to it.
