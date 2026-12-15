@@ -1,0 +1,9 @@
+---
+- name: Reload Kea AppArmor profiles
+  ansible.builtin.command:
+    argv:
+      - apparmor_parser
+      - -r
+      - "{{ item }}"
+  loop: "{{ kea_apparmor_profiles }}"
+  changed_when: true

@@ -31,3 +31,34 @@
     - kea-dhcp-ddns-server
     - kea-dhcp4-server
     - kea-dhcp6-server
+
+# ---------------------------------------------------------------
+# Configure AppArmor for Kea
+# ---------------------------------------------------------------
+- name: Ensure AppArmor is installed
+  ansible.builtin.apt:
+    name: apparmor
+    state: present
+    update_cache: true
+  when: kea_apparmor_enabled
+
+- name: Ensure AppArmor service is enabled and started
+  ansible.builtin.service:
+    name: apparmor
+    state: started
+    enabled: true
+  when: kea_apparmor_enabled
+
+- name: Configure Kea DHCP-DDNS AppArmor local override
+  ansible.builtin.copy:
+    dest: /etc/apparmor.d/local/usr.sbin.kea-dhcp-ddns
+    content: "{{ kea_apparmor_ddns_local_override }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Kea AppArmor profiles
+  when: kea_apparmor_enabled
+
+- name: Flush AppArmor handlers
+  ansible.builtin.meta: flush_handlers
+  when: kea_apparmor_enabled
