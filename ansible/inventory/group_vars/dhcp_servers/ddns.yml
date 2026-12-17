@@ -8,7 +8,7 @@ kea_ddns:
   dns-server-timeout: 500
   ncr-protocol: UDP
   ncr-format: JSON
-# for Stork to get updates
+ # Direct API (the Control Agent is deprecated in Kea 3.0); Stork 2.4+ uses this.
   control-sockets:
     - socket-type: http
       socket-address: 127.0.0.1
