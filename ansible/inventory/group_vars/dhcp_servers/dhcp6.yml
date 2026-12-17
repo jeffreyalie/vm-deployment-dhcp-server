@@ -14,6 +14,7 @@ kea_dhcp6:
   lease-database:
     type: memfile
     persist: true
+    name: /var/lib/kea/kea-leases6.csv
     lfc-interval: 3600
 
   preferred-lifetime: 21600
