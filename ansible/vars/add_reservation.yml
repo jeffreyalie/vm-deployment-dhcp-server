@@ -18,7 +18,7 @@
 # To add one: remove "kea_reservations: []", uncomment and edit the entries
 # below, push, run the Configure Kea workflow.
 
-# kea_reservations: []
+kea_reservations: []
 # kea_reservations:
 #   - hw-address: "aa:bb:cc:dd:ee:01"
 #     ip-address: 10.206.213.101
@@ -30,7 +30,7 @@
 #       - name: domain-name-servers
 #         data: 10.206.213.250
 
-kea_reservations:
-  - hw-address: "00:16:3e:e9:1d:9b"
-    ip-address: 10.206.213.60
-    hostname: prod01
+# kea_reservations:
+#   - hw-address: "00:16:3e:e9:1d:9b"
+#     ip-address: 10.206.213.60
+#     hostname: prod01
