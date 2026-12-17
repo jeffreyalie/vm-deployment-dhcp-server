@@ -8,6 +8,11 @@ kea_ddns:
   dns-server-timeout: 500
   ncr-protocol: UDP
   ncr-format: JSON
+# for Stork to get updates
+  control-sockets:
+    - socket-type: http
+      socket-address: 127.0.0.1
+      socket-port: 8005
 
   # No control socket on purpose: Ubuntu's AppArmor profile for kea-dhcp-ddns
   # allows no TCP (so no HTTP socket) and a Unix socket needs /run/kea to exist
