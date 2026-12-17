@@ -15,7 +15,7 @@
   ansible.builtin.shell: set -o pipefail && curl -1sLf 'https://dl.cloudsmith.io/public/isc/stork/setup.deb.sh' | bash
   args:
     executable: /bin/bash
-    creates: /etc/apt/sources.list.d/isc-stork.list   # verify this filename after the first run
+    creates: /etc/apt/sources.list.d/isc-stork.list
 
 - name: Install Stork agent
   ansible.builtin.apt:
@@ -23,7 +23,7 @@
     state: present
     update_cache: true
 
-- name: Let the agent read the monitored daemon's config
+- name: Let the agent read the monitored daemon's config and lease files
   ansible.builtin.user:
     name: stork-agent
     groups: "{{ stork_agent_groups }}"
