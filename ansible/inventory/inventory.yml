@@ -4,3 +4,6 @@ all:
     dhcp_servers:
       hosts:
         kea01:
+          ansible_host: 10.206.213.230
+          # This SSH user is created by your cloud-init configuration.
+          ansible_user: ansible

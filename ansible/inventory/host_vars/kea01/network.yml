@@ -1,8 +1,8 @@
 ---
-# How to reach kea01 and which NIC Kea listens on.
-ansible_host: 10.206.213.230
-# This SSH user is created by your cloud-init configuration.
-ansible_user: ansible
+# # How to reach kea01 and which NIC Kea listens on.
+# ansible_host: 10.206.213.230
+# # This SSH user is created by your cloud-init configuration.
+# ansible_user: ansible
 
 # Default: the interface holding the default route. Set a name (e.g. enp5s0)
 # to pin it.
