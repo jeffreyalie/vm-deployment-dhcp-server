@@ -27,3 +27,15 @@
         - kea-dhcp4-server
         - kea-dhcp6-server
       changed_when: false
+
+- name: Check Kea HA hook libraries
+  ansible.builtin.shell: |
+    find /usr -type f \
+      \( -name 'libdhcp_ha.so' -o -name 'libdhcp_lease_cmds.so' \) \
+      -print
+  register: kea_ha_libraries
+  changed_when: false
+
+- name: Display Kea HA hook libraries
+  ansible.builtin.debug:
+    var: kea_ha_libraries.stdout_lines
