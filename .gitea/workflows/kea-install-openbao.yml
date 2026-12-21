@@ -86,3 +86,24 @@ jobs:
       - name: Ansible Deploy
         working-directory: ansible
         run: ansible-playbook playbooks/kea_install.yml
+      - name: Verify Kea versions
+        ansible.builtin.command: kea-dhcp4 -V
+        register: kea_version
+        changed_when: false
+
+      - name: Display Kea versions
+        ansible.builtin.debug:
+          var: kea_version.stdout_lines
+
+      - name: Verify Kea services
+        ansible.builtin.command:
+          argv:
+            - systemctl
+            - is-enabled
+            - "{{ item }}"
+        loop:
+          - kea-dhcp-ddns-server
+          - kea-dhcp4-server
+          - kea-dhcp6-server
+        register: kea_services
+        changed_when: false
