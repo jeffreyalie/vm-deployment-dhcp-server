@@ -2,6 +2,11 @@
 # Kea DHCP-DDNS (D2). Written as JSON to /etc/kea/kea-dhcp-ddns.conf.
 # D2 receives name changes from kea-dhcp4 and sends signed (TSIG) updates to BIND.
 # The key name and secret are per server: host_vars/<host>/ddns.yml.
+
+kea_reverse_zone: 213.206.10.in-addr.arpa
+# BIND server that Kea registers client names with
+kea_dns_server_ip: 10.206.213.250
+
 kea_ddns:
   ip-address: 127.0.0.1
   port: 53001
@@ -47,3 +52,6 @@ kea_ddns:
         - output: /var/log/kea/kea-ddns.log   # the name the AppArmor profile allows
           maxsize: 10485760
           maxver: 4
+
+# Exported from OpenBao (homelab/dns: dhcp01_tsig_secret) by the workflow.
+kea_ddns_tsig_secret: "{{ lookup('env', 'DHCP01_TSIG_SECRET') }}"
