@@ -1,0 +1,12 @@
+---
+# UFW configuration shared by Kea servers.
+kea_firewall_enabled: true
+
+# Gitea runner and homelab management network.
+kea_firewall_management_cidr: 10.206.213.0/24
+
+# Kea HA communication.
+kea_ha_port: 8000
+
+# DHCPv4 server port.
+kea_dhcp4_port: 67

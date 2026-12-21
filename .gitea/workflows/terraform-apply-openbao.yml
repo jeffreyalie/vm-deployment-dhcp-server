@@ -226,9 +226,9 @@ jobs:
             --aws-sigv4 "aws:amz:us-east-1:s3" \
             --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
             -T plan.tgz \
-            "${S3_ENDPOINT}/tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz"
+            "${S3_ENDPOINT}/tfstate/${PLAN_KEY}/${VM_NAME}.tgz"
 
-          echo "Plan saved and uploaded to S3 tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz"
+          echo "Plan saved and uploaded to S3 tfstate/${PLAN_KEY}/${VM_NAME}.tgz"
 
   # -------------------------------------------------------------------
   # Terraform apply
@@ -406,4 +406,4 @@ jobs:
           curl --silent --show-error -X DELETE \
             --aws-sigv4 "aws:amz:us-east-1:s3" \
             --user "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" \
-            "${S3_ENDPOINT}/tfstate/$PLAN_KEY/$ENV_$VM_NAME.tgz" || true
+            "${S3_ENDPOINT}/tfstate/${PLAN_KEY}/${VM_NAME}.tgz" || true

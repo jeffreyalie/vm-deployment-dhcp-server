@@ -2,7 +2,10 @@
 - name: Configure Kea DHCPv4, DHCPv6 and DHCP-DDNS
   hosts: dhcp_servers
   become: true
+  serial: 1
+
   vars_files:
     - ../vars/add_reservation.yml
+
   roles:
     - kea_config

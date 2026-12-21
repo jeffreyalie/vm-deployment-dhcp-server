@@ -1,0 +1,6 @@
+---
+# This server's DDNS identity. The key must match the one BIND has for it
+# (dns repo: vars/dhcp_server.yml, tsig_key_name and tsig_secret).
+kea_ddns_key_name: dhcp01-ddns
+# Exported from OpenBao (homelab/dns: dhcp01_tsig_secret) by the workflow.
+kea_ddns_tsig_secret: "{{ lookup('env', 'DHCP01_TSIG_SECRET') }}"
