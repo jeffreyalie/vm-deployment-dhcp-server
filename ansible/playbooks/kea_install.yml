@@ -2,5 +2,58 @@
 - name: Install Kea DHCP packages
   hosts: dhcp_servers
   become: true
+
   roles:
     - kea_install
+
+  tasks:
+    - name: Verify Kea versions
+      ansible.builtin.command: kea-dhcp4 -V
+      register: kea_version
+      changed_when: false
+
+    - name: Display Kea versions
+      ansible.builtin.debug:
+        var: kea_version.stdout_lines
+
+    - name: Verify Kea services
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-enabled
+          - "{{ item }}"
+      loop:
+        - kea-dhcp-ddns-server
+        - kea-dhcp4-server
+        - kea-dhcp6-server
+      changed_when: false
+
+    - name: Check Kea HA hook libraries
+      ansible.builtin.shell: |
+        find /usr -type f \
+          \( -name 'libdhcp_ha.so' -o -name 'libdhcp_lease_cmds.so' \) \
+          -print
+      register: kea_ha_libraries
+      changed_when: false
+
+    - name: Display Kea HA hook libraries
+      ansible.builtin.debug:
+        var: kea_ha_libraries.stdout_lines
+
+    - name: Check Kea service runtime status
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - "{{ item }}"
+      loop:
+        - kea-dhcp-ddns-server
+        - kea-dhcp4-server
+        - kea-dhcp6-server
+      register: kea_runtime
+      changed_when: false
+      failed_when: false
+
+    - name: Display Kea runtime status
+      ansible.builtin.debug:
+        var: kea_runtime.results

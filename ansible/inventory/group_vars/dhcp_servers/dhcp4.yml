@@ -53,7 +53,17 @@ kea_dhcp4:
   # Add hook libraries here later (e.g. high availability with kea02):
   #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so
   #   - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so
-  hooks-libraries: []
+  hooks-libraries:
+    - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so
+    - library: /usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_ha.so
+      parameters:
+        high-availability:
+          - this-server-name: "{{ kea_server_name }}"
+            mode: "{{ kea_ha.mode }}"
+            heartbeat-delay: 10000
+            max-response-delay: 60000
+            max-unacked-clients: 0
+            peers: "{{ kea_ha.peers }}"
 
   subnet4:
     - id: 1

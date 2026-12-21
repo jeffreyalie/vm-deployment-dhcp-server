@@ -1,0 +1,3 @@
+---
+# Automatically detect the interface carrying the default route.
+kea_interface: "{{ ansible_default_ipv4.interface }}"
