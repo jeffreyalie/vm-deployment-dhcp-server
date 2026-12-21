@@ -58,3 +58,10 @@
   community.general.ufw:
     state: enabled
   when: kea_firewall_enabled | bool
+
+- name: Allow Stork server to reach the agent
+  community.general.ufw:
+    rule: allow
+    from_ip: 10.206.213.235
+    to_port: "8080"
+    proto: tcp

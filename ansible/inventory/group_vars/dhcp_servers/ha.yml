@@ -1,4 +1,3 @@
-
 ---
 # Shared Kea DHCPv4 High Availability configuration.
 kea_ha:

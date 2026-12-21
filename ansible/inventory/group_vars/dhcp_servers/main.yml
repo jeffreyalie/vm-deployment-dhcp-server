@@ -10,4 +10,4 @@ kea_reverse_zone: 213.206.10.in-addr.arpa
 kea_dns_server_ip: 10.206.213.250
 
 # Run DHCPv6 (installed but idle: dhcp6.yml has no subnet).
-kea_dhcp6_enabled: false
+kea_dhcp6_enabled: true
