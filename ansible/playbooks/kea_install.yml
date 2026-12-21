@@ -39,3 +39,21 @@
     - name: Display Kea HA hook libraries
       ansible.builtin.debug:
         var: kea_ha_libraries.stdout_lines
+
+    - name: Check Kea service runtime status
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - "{{ item }}"
+      loop:
+        - kea-dhcp-ddns-server
+        - kea-dhcp4-server
+        - kea-dhcp6-server
+      register: kea_runtime
+      changed_when: false
+      failed_when: false
+
+    - name: Display Kea runtime status
+      ansible.builtin.debug:
+        var: kea_runtime.results
