@@ -1,0 +1,4 @@
+---
+# Both Kea D2 servers use the existing BIND-authorized TSIG key.
+kea_ddns_key_name: dhcp01-ddns
+kea_ddns_tsig_secret: "{{ lookup('env', 'DHCP01_TSIG_SECRET') }}"

@@ -1,0 +1,60 @@
+---
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Verify exactly two Kea HA peers exist
+  ansible.builtin.assert:
+    that:
+      - groups['dhcp_servers'] | length == 2
+    fail_msg: "This firewall configuration expects exactly two Kea servers."
+
+- name: Determine the other Kea server
+  ansible.builtin.set_fact:
+    kea_ha_peer_name: >-
+      {{ groups['dhcp_servers'] | difference([inventory_hostname]) | first }}
+
+- name: Set default incoming policy to deny
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: Set default outgoing policy to allow
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: Allow SSH from the management network
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ kea_firewall_management_cidr }}"
+    to_port: "22"
+    proto: tcp
+    comment: SSH from homelab management network
+
+- name: Allow DHCPv4 client requests on the Kea interface
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: "{{ kea_interface }}"
+    to_port: "{{ kea_dhcp4_port | string }}"
+    proto: udp
+    comment: DHCPv4 client requests
+
+- name: Allow HA communication from the other Kea server
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ hostvars[kea_ha_peer_name].ansible_host }}"
+    to_port: "{{ kea_ha_port | string }}"
+    proto: tcp
+    comment: Kea HA peer communication
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+  when: kea_firewall_enabled | bool

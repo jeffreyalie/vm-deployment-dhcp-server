@@ -1,0 +1,14 @@
+
+---
+# Shared Kea DHCPv4 High Availability configuration.
+kea_ha:
+  mode: hot-standby
+
+  peers:
+    - name: kea01
+      url: "http://10.206.213.230:8000/"
+      role: primary
+
+    - name: kea02
+      url: "http://10.206.213.231:8000/"
+      role: standby
