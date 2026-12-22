@@ -10,3 +10,7 @@ kea_ha_port: 8000
 
 # DHCPv4 server port.
 kea_dhcp4_port: 67
+
+# Stork Agent Prometheus metrics.
+kea_stork_metrics_port: 9547
+kea_stork_metrics_source: 10.206.213.243

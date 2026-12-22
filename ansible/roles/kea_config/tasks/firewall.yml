@@ -62,6 +62,15 @@
 - name: Allow Stork server to reach the agent
   community.general.ufw:
     rule: allow
-    from_ip: 10.206.213.235
+    from_ip: "{{ stork_ip }}"
     to_port: "8080"
     proto: tcp
+
+- name: Allow Stork metrics from MicroK8s
+  community.general.ufw:
+    rule: allow
+    direction: in
+    proto: tcp
+    from_ip: "{{ kea_stork_metrics_source }}"
+    to_port: "{{ kea_stork_metrics_port }}"
+  when: kea_firewall_enabled | bool
